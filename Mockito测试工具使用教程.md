@@ -42,48 +42,59 @@ MockitoAnnotations.initMocks(this);
 ### 入门案例
 如下是需要被测试的类：
 
-> package com.service;
+```java
+package com.service;
 
-> import com.baseService.BaseServiceImpl;
-> import com.mapper.BaseMapperImpl;
-> import com.mapper.IBaseMapper;
-> import org.springframework.beans.factory.annotation.Autowired;
-> import org.springframework.stereotype.Service;
+import com.baseService.BaseServiceImpl;
+import com.mapper.BaseMapperImpl;
+import com.mapper.IBaseMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
-> import java.util.ArrayList;
-> import java.util.List;
+import java.util.ArrayList;
+import java.util.List;
 
-> @Service
-> public class BookServiceImpl extends BaseServiceImpl implements IBookService {
->     @Autowired
->     private ChainFactory chainFactory;
->     @Autowired
->     private IBaseMapper baseMapper;
+@Service
+public class BookServiceImpl extends BaseServiceImpl implements IBookService {
+     @Autowired
+     private ChainFactory chainFactory;
+     @Autowired
+    private IBaseMapper baseMapper;
 
->     public List<String> selectBookMyself() {
->         return new ArrayList<String>();
->     }
->     public String getString(){
->         String s = baseMapper.selectBookWithCondition(1, "hello test");
->         if(s.length()>1){
->             return s;
->         }else
->             return "hello";
->     }
->     public String testChainCall(){
->         return chainFactory.getBookService().getString();
->     }
->     /*
->     方法内部新建对象。
->      */
->     public String getStringNothing(){
->         BaseMapperImpl baseMapperTemp = new BaseMapperImpl();
->         if(baseMapperTemp.selectBook()==32||"world".equals(baseMapperTemp.selectBookWithCondition(12,"hello"))){
->             System.out.println("这段代码永远不会被执行");
->         }
->         return baseMapper.selectBookWithCondition(1, "hello test");
->     }
-> }
+     public List<String> selectBookMyself() {
+         return new ArrayList<String>();
+    }
+
+public String getString(){
+    String s = baseMapper.selectBookWithCondition(1, "hello test");
+    if(s.length()>1){
+        return s;
+    }else
+        return "hello";
+}
+public String testChainCall(){
+    return chainFactory.getBookService().getString();
+}
+/*
+方法内部新建对象。
+ */
+public String getStringNothing(){
+    BaseMapperImpl baseMapperTemp = new BaseMapperImpl();
+    if(baseMapperTemp.selectBook()==32||"world".equals(baseMapperTemp.selectBookWithCondition(12,"hello"))){
+        System.out.println("这段代码永远不会被执行");
+    }
+        return baseMapper.selectBookWithCondition(1, "hello test");
+    }
+}
+
+```
+
+```java
+
+
+```
+
+>     
 
 在如上被测试类中，可以看到，它有两个依赖：
 
@@ -102,7 +113,7 @@ MockitoAnnotations.initMocks(this);
 > private IBaseMapper baseMapper;
 > @Before
 > public void before() throws Exception {
->     MockitoAnnotations.initMocks(this);//第三步
+>  MockitoAnnotations.initMocks(this);//第三步
 > }
 
 假设我们现在需要测试的是getString()这个方法：
@@ -115,75 +126,83 @@ MockitoAnnotations.initMocks(this);
 >             return "hello";
 >     }
 
-可以看到，方法的返回值跟baseMapper.selectBookWithCondition(1, "hello test");
+可以看到，方法的返回值跟`baseMapper.selectBookWithCondition(1, "hello test");`
 这句代码的执行结果有关，但是这句代码不是我们的关注点，我们默认这句代码的执行结果是正确的，不会出错。
-但是我们要控制这句代码的返回值，使它的返回值是我们可以控制的，以使其能够满足/不满足紧随其后的判断条件if(s.length()>1)，我们需要编写测试代码使得代码的每一个分支都可以被覆盖，保证if分支代码和else分支都可以被执行一遍，具体请搜索“单元测试覆盖率”。
+
+但是我们要控制这句代码的返回值，使它的返回值是我们可以控制的，以使其能够`满足/不满足`紧随其后的判断条件`if(s.length()>1)`，我们需要编写测试代码使得代码的每一个分支都可以被覆盖，保证`if`分支代码和`else`分支都可以被执行一遍，具体请搜索“单元测试覆盖率”。
 这就是Mockito等单元测试工具的工作内容。
 那么怎么控制这句代码的返回值呢？
 请看如下绿色代码（这就是对上面绿色代码的单元测试用例）：
 
 > @Test
 > public void testGetString() throws Exception {
->     when(baseMapper.selectBookWithCondition(1, "hello test")).thenReturn("");
->     String s = bookService.getString();
->     Assert.assertEquals(5,s.length());
+>  when(baseMapper.selectBookWithCondition(1, "hello test")).thenReturn("");
+>  String s = bookService.getString();
+>  Assert.assertEquals(5,s.length());
 
 >     when(baseMapper.selectBookWithCondition(1, "hello test")).thenReturn("helloWorld!");
 >     String s1 = bookService.getString();
 >     Assert.assertEquals(11,s1.length());
-> }
+>     }
 
-在如上绿色代码中，when()是mockito的接口，它接收这样的参数mock.method()。
-在本例中，mock指的是@Mock注解的依赖，如上面代码中的baseMapper；
-method指的是我们需要控制返回值的方法，在本例中指selectBookWithCondition()这个方法。
-ThenReturn()接口里面的参数就是method的返回值，即当method执行的时候就会返回的值。
+在如上绿色代码中，`when()`是`mockito`的接口，它接收这样的参数`mock.method()`。
+在本例中，`mock`指的是`@Mock`注解的依赖，如上面代码中的`baseMapper`；
+`method`指的是我们需要控制返回值的方法，在本例中指`selectBookWithCondition()`这个方法。
+`ThenReturn()`接口里面的参数就是`method`的返回值，即当`method`执行的时候就会返回的值。
+
+
 
 >     when(baseMapper.selectBookWithCondition(1, "hello test")).thenReturn("helloWorld!");
 
-如上面代码中当baseMapper.selectBookWithCondition(1,“hello”)执行的时候，就会返回“helloWorld！”这个字符串。
+如上面代码中当`baseMapper.selectBookWithCondition(1,“hello”)`执行的时候，就会返回`“helloWorld！”`这个字符串。
 标红的Assert是断言工具，它的作用就是断言两个数据是不是相等，一个对象是否为空等数据断言。
 举个例子：
 
 >     Assert.assertEquals(11,s1.length());
 
-AssertEquals()接收了两个参数，11，s1.length()，并且断言两个数据相等。
-如果s1的字符串长度为11，那么断言正确，如果s1的字符串长度不是11，那么断言错误；
-这里的11就是我们期望我们的程序“正确执行”返回的字符串长度，s1就是程序实际执行返回的字符串。
-通过断言就是确定我们的程序是否已经被“正确执行”。具体使用请根据实际情况进行断言，例如：Assert.assertNotNull(s1)等。
+`AssertEquals()`接收了两个参数，`11`，`s1.length()`，并且断言两个数据相等。
+如果`s1`的字符串长度为`11`，那么断言正确，如果`s1`的字符串长度不是`11`，那么断言错误；
+这里的`11`就是我们期望我们的程序`“正确执行”`返回的字符串长度，`s1`就是程序实际执行返回的字符串。
+通过断言就是确定我们的程序是否已经被“正确执行”。具体使用请根据实际情况进行断言，例如：`Assert.assertNotNull(s1)`等。
+
 ### 进阶案例
 在单元测试的过程中，我们一定会遇到以下几种情况。
 一个方法被多次调用、链式调用
 代码：
 
-> package com.service;
+```java
+package com.service;
 
-> import com.baseService.IBaseService;
-> import org.springframework.beans.factory.annotation.Autowired;
-> import org.springframework.data.redis.core.RedisTemplate;
+import com.baseService.IBaseService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 
-> import java.util.Map;
+import java.util.Map;
 
-> public class ChainFactory {
->     @Autowired
->     private RedisTemplate redisTemplate;
->     @Autowired
->     private IBaseService baseService; 
+public class ChainFactory {
+ @Autowired
+ private RedisTemplate redisTemplate;
+ @Autowired
+ private IBaseService baseService; 
 
->     public String chainCall() {
->         Object t = new Object();
->         String strHello = (String)redisTemplate.opsForHash().get(t,"hello");
->         String sWorld = (String) redisTemplate.opsForHash().get(t,"world");
+public String chainCall() {
+    Object t = new Object();
+    String strHello = (String)redisTemplate.opsForHash().get(t,"hello");
+    String sWorld = (String) redisTemplate.opsForHash().get(t,"world");
 
->         int strLength = 0;
->         if(“hello”.equals(strHello)){
->             strLength = strHello.length();
->             return strHello+strLength;
->         }else{
->             strLength = sWorld.length();
->             return sWorld+strLength;
->         }
->     }
-> }
+int strLength = 0;
+if(“hello”.equals(strHello)){
+    strLength = strHello.length();
+    return strHello+strLength;
+}else{
+    strLength = sWorld.length();
+    return sWorld+strLength;
+}
+}
+}
+
+
+```
 
 在上面代码中存在两种相对复杂的情况：
 绿色代码中存在链式调用和多次调用两种情况，以下说明两种情况的处理方式。
@@ -192,8 +211,8 @@ AssertEquals()接收了两个参数，11，s1.length()，并且断言两个数�
 
 >      String strHello = (String)redisTemplate.opsForHash().get(t,"hello");
 
-在这段代码中：存在的链式调用为redisTemplate.opsForHash().get(t,"hello")
-我们可以把redisTemplate.opsForHash()的返回值模拟出来，因为redisTemplate.opsForHash()的返回值为：HashOprations对象
+在这段代码中：存在的链式调用为`redisTemplate.opsForHash().get(t,"hello")`
+我们可以把`redisTemplate.opsForHash()`的返回值模拟出来，因为`redisTemplate.opsForHash()`的返回值为：`HashOprations`对象
 所以模拟测试代码如下
 
 > @Mock
@@ -225,8 +244,8 @@ Get方法有两个参数（Object t,Object h）;
 >     .thenReturn("helloWorld!");
 
 请注意标红参数部分，我们给了真实参数，而在测试过程中，有的参数是我们无法给出实际参数的，比如对象引用。
-但我们不知道的参数可以用any()去替代（不管有没有实际参数都可以用any()去替代；
-但是本例中，get()这个方法执行了两次，所以要用不同的参数去控制两次的返回是不同，也可以通过调用顺序返回不同的值，见demo）。
+但我们不知道的参数可以用`any()`去替代（不管有没有实际参数都可以用any()去替代；
+但是本例中，`get()`这个方法执行了两次，所以要用不同的参数去控制两次的返回是不同，也可以通过调用顺序返回不同的值，见demo）。
 在上面测试代码绿色部分可以看到：确定的参数不能直接传入，而是要通过用eq()这个接口处理才能直接传入。
 
 >     when(mock.method(any(),eq(realParameter))).thenReturn(something);
@@ -252,13 +271,13 @@ Get方法有两个参数（Object t,Object h）;
 
 > @Test
 > public void testChainCallHelloWorldSeq() throws Exception {
->     when(redisTemplate.opsForHash()).thenReturn(hashOperations);
->     //根据一次执行过程中方法出现的顺序返回不同的值
->     when(hashOperations.get(any(), any())).thenReturn("hello").thenReturn("world");
->     String s = chainFactory.chainCall();
->     Assert.assertNotEquals(s,"hello world");
+>  when(redisTemplate.opsForHash()).thenReturn(hashOperations);
+>  //根据一次执行过程中方法出现的顺序返回不同的值
+>  when(hashOperations.get(any(), any())).thenReturn("hello").thenReturn("world");
+>  String s = chainFactory.chainCall();
+>  Assert.assertNotEquals(s,"hello world");
 > }
- 
+
 父类依赖空指针异常
 Hand Application Platform（HAP框架）中可以会遇到下面这种情况：
 被测试类中有这样一行代码：
@@ -266,8 +285,8 @@ Hand Application Platform（HAP框架）中可以会遇到下面这种情况：
 > @Override
 > @Transactional
 > public void deleteByfirmwareId(DvmSkuFirmwareDTO dvmSkuFirmwareDTO) {
->     this.deleteByPrimaryKey(dvmSkuFirmwareDTO);
->     dvmSkuFirmwarMapper.deleteByfirmwareId(dvmSkuFirmwareDTO.getFirmwareId());
+>  this.deleteByPrimaryKey(dvmSkuFirmwareDTO);
+>  dvmSkuFirmwarMapper.deleteByfirmwareId(dvmSkuFirmwareDTO.getFirmwareId());
 > }
 
 当执行到绿色代码部分的单个会报空指针异常，这种情况是父类的依赖没有被模拟
@@ -279,11 +298,11 @@ Hand Application Platform（HAP框架）中可以会遇到下面这种情况：
 > private ServiceListenerChainFactory chainFactory;
 
 > public int deleteByPrimaryKey(T record) {
->     record = this.chainFactory.getChain(this).beforeDelete((IRequest)null, record);
->     int ret = this.mapper.deleteByPrimaryKey(record);
->     this.checkOvn(ret, record);
->     record = this.chainFactory.getChain(this).afterDelete((IRequest)null, record);
->     return ret;
+>  record = this.chainFactory.getChain(this).beforeDelete((IRequest)null, record);
+>  int ret = this.mapper.deleteByPrimaryKey(record);
+>  this.checkOvn(ret, record);
+>  record = this.chainFactory.getChain(this).afterDelete((IRequest)null, record);
+>  return ret;
 > }
 
 我们只需要在测试类将这些父类的依赖模拟出来，并控制返回值就可以解决这个问题。
@@ -301,10 +320,10 @@ Hand Application Platform（HAP框架）中可以会遇到下面这种情况：
 
 > Field[] fields = dvmSkuService.getClass().getSuperclass().getDeclaredFields();
 > for(Field f : fields){
->     if("mapper".equals(f.getName())){
->         f.setAccessible(true);
->         f.set(dvmSkuService,skuMapper);
->     }
+>  if("mapper".equals(f.getName())){
+>      f.setAccessible(true);
+>      f.set(dvmSkuService,skuMapper);
+>  }
 > }
 
 Junit+IDEA+Mockito配合使用的tips
@@ -313,5 +332,3 @@ Ctrl+Shift+T
 创建mock对象不能对final，Anonymous ，primitive，static类进行mock。
 参考blog: http://blog.csdn.net/zhangxin09/article/details/42418441
 Void类型代码模拟：doNothing().when(mock).method();
-
- 
